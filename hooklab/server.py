@@ -50,6 +50,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(payload)))
             self.send_header("Cache-Control", "no-store")
+            if getattr(self, "cost", None):
+                self.send_header("X-Treg-Cost", self.cost)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Frame-Options", "DENY")
@@ -91,6 +93,12 @@ class Handler(BaseHTTPRequestHandler):
             if size < 2 or size > 256000:
                 raise Problem("Request too large or empty.", 413)
             data = json.loads(self.rfile.read(size))
+            if self.path == "/api/video":
+                movie, cost = self.server.service.video(
+                    data, self.headers.get("X-Workspace", "")
+                )
+                self.cost = f"{cost:.6f}"
+                return self.send(200, movie, "video/mp4")
             value = self.server.service.dispatch(
                 self.path[5:], data, self.headers.get("X-Workspace", "")
             )

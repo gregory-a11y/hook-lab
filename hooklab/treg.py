@@ -39,6 +39,30 @@ REELS = "anyapi.instagram.user.reels"
 POST = "scrapecreators.x.v1-instagram-post"
 TRANSCRIPT = "anyapi.instagram.media_transcript"
 TRANSCRIPT_BACKUP = "scrapecreators.x.v2-instagram-media-transcript"
+VIDEO = "anyapi.instagram.post.detail"
+MAX_VIDEO = 150 * 1024 * 1024
+# Instagram serves reel files from its own CDN only.
+VIDEO_HOSTS = (".cdninstagram.com", ".fbcdn.net")
+
+
+def video_link(payload) -> str:
+    """The fresh MP4 link in either provider's answer for one reel."""
+    if not isinstance(payload, dict):
+        return ""
+    data = (payload.get("output") or {}).get("data")
+    if isinstance(data, dict):
+        media = data.get("media") or [{}]
+        link = data.get("videoUrl") or (media[0] or {}).get("videoUrl")
+    else:
+        media = (payload.get("data") or {}).get("xdt_shortcode_media") or {}
+        link = media.get("video_url")
+    if not isinstance(link, str):
+        return ""
+    parts = urllib.parse.urlsplit(link)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not host.endswith(VIDEO_HOSTS):
+        return ""
+    return link
 
 # Catalog ceilings used when treg's live price cannot be read.
 FALLBACK = {"page": 0.002, "reel": 0.00188, "transcript": 0.002}
@@ -295,6 +319,41 @@ class Treg:
             return rates, True
         except (Problem, KeyError, ValueError, TypeError):
             return FALLBACK.copy(), False
+
+    # ---------- one reel's video, on request ----------
+
+    def video(self, code: str) -> tuple[bytes, float]:
+        """Ask treg for a fresh link, then fetch the MP4 from Instagram's CDN.
+
+        The file goes straight to the browser tab and is never written to disk.
+        The treg token is never sent to the CDN.
+        """
+        if not re.fullmatch(r"[A-Za-z0-9_-]{3,64}", code or ""):
+            raise Problem("Choose a reel from this workspace.")
+        url = f"https://www.instagram.com/reel/{code}/"
+        link, spent = "", 0.0
+        for endpoint, body, query in ((VIDEO, {"url": url}, None), (POST, None, {"url": url})):
+            try:
+                payload, cost = self.call(endpoint, body, query)
+            except Problem as e:
+                if e.status in (400, 401, 402, 403):
+                    raise
+                continue
+            spent += cost
+            link = video_link(payload)
+            if link:
+                break
+        if not link:
+            raise Problem("Instagram returned no video for this reel.", 404)
+        req = urllib.request.Request(link, headers={"User-Agent": "HookLab/1.0"})
+        try:
+            with self._http.open(req, timeout=60) as res:
+                body = res.read(MAX_VIDEO + 1)
+        except (urllib.error.HTTPError, socket.timeout, OSError, ssl.SSLError, ValueError):
+            raise Problem("The video link expired or Instagram refused it. Try again.", 502) from None
+        if len(body) > MAX_VIDEO:
+            raise Problem("This video is too large to load here.", 413)
+        return body, spent
 
     # ---------- local run records ----------
 

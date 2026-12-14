@@ -76,6 +76,18 @@ class Workspace:
                     401,
                 ) from e
 
+    def video(self, data, nonce=""):
+        """One reel's MP4, fetched on request. Returns (bytes, cost in USD)."""
+        with self.lock:
+            if not isinstance(data, dict):
+                raise Problem("Use a JSON object.")
+            self.check(nonce)
+            client = self.client
+            with Store(client.account, self.directory) as db:
+                code = db.post(data.get("post"))["id"]
+        # The download runs outside the lock so the rest of the app stays responsive.
+        return client.video(code)
+
     def dispatch(self, path, data, nonce=""):
         with self.lock:
             if not isinstance(data, dict):

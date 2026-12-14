@@ -272,6 +272,41 @@ export async function call<T>(route: string, params: object = {}): Promise<T> {
     nonce = result.session;
   return result as T;
 }
+/** One reel's MP4 through treg, as a blob URL that stays in this tab. */
+export async function loadVideo(
+  post: string,
+): Promise<{ url: string; cost: number }> {
+  let response: Response;
+  try {
+    response = await fetch("/api/video", {
+      method: "POST",
+      headers: {
+        "X-Hook-Lab": "1",
+        "X-Workspace": nonce,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ post }),
+      cache: "no-store",
+    });
+  } catch {
+    throw Error(
+      "Hook Lab could not reach the local server. Keep its terminal window open and use the address it printed.",
+    );
+  }
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 401) {
+      nonce = "";
+      window.dispatchEvent(new Event("signedout"));
+    }
+    throw Error(result.error || "Unable to load this video.");
+  }
+  const blob = await response.blob();
+  return {
+    url: URL.createObjectURL(blob),
+    cost: Number(response.headers.get("X-Treg-Cost") || 0),
+  };
+}
 export const download = (
   name: string,
   body: string,

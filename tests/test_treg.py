@@ -15,6 +15,7 @@ from hooklab.treg import (
     REELS,
     TRANSCRIPT,
     TRANSCRIPT_BACKUP,
+    VIDEO,
     Treg,
     estimate_items,
     first_text,
@@ -23,6 +24,7 @@ from hooklab.treg import (
     post_row,
     reel_row,
     run_reference,
+    video_link,
 )
 
 
@@ -134,6 +136,59 @@ class Mapping(unittest.TestCase):
         for bad in ("", None, "https://example.org/x", "../../etc"):
             with self.subTest(bad=bad), self.assertRaises(Problem):
                 run_reference(bad)
+
+
+class Video(unittest.TestCase):
+    good = "https://scontent-mad2-1.cdninstagram.com/o1/v/t2/reel.mp4?x=1"
+
+    def test_link_only_from_instagram_cdn_over_https(self):
+        anyapi = lambda link: {"output": {"data": {"videoUrl": link}}}
+        self.assertEqual(video_link(anyapi(self.good)), self.good)
+        media = {"output": {"data": {"media": [{"videoUrl": self.good}]}}}
+        self.assertEqual(video_link(media), self.good)
+        creators = {"data": {"xdt_shortcode_media": {"video_url": self.good}}}
+        self.assertEqual(video_link(creators), self.good)
+        for bad in (
+            "http://scontent.cdninstagram.com/a.mp4",
+            "https://evil.example/a.mp4",
+            "https://cdninstagram.com.evil.example/a.mp4",
+            None,
+        ):
+            with self.subTest(bad=bad):
+                self.assertEqual(video_link(anyapi(bad)), "")
+
+    def test_backup_provider_when_first_has_no_video(self):
+        api = Treg("unit-test")
+        fake = Fake({
+            VIDEO: {"output": {"data": {"videoUrl": None}}},
+            POST: {"data": {"xdt_shortcode_media": {"video_url": self.good}}},
+        })
+
+        class Answer:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self, n):
+                return b"mp4-bytes"
+
+        with patch.object(api, "call", fake), patch.object(api._http, "open", return_value=Answer()) as get:
+            body, cost = api.video("Abc123")
+        self.assertEqual(body, b"mp4-bytes")
+        self.assertEqual(fake.calls, [VIDEO, POST])
+        self.assertAlmostEqual(cost, 0.002)
+        sent = get.call_args.args[0]
+        self.assertEqual(sent.full_url, self.good)
+        self.assertFalse(any("treg" in k.lower() for k in sent.headers))
+
+    def test_no_video_and_bad_codes(self):
+        api = Treg("unit-test")
+        with patch.object(api, "call", Fake({VIDEO: {}, POST: {}})), self.assertRaises(Problem):
+            api.video("Abc123")
+        with self.assertRaises(Problem):
+            api.video("../etc")
 
 
 class Runs(unittest.TestCase):
