@@ -1,5 +1,7 @@
 # Data and account boundaries
 
+> **Fork note.** This fork reads Instagram through [treg](https://treg.to), not Apify. Sign in once with `treg login` (or set `TREG_TOKEN`, plus `TREG_ORG` for a personal token); Hook Lab picks that up. Where this page says Apify, read treg: runs are made and kept on this computer, and there is no Apify Console link to paste. See the README and `hooklab/treg.py`.
+
 Hook Lab is a local, single-user application for your own computer. Use only accounts and material you are allowed to study. Keep the loopback server private. Do not expose it through a tunnel, proxy or shared host.
 
 | Item | Where it goes |

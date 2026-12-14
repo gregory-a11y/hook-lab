@@ -203,14 +203,12 @@ export type Context = {
   notify: (s: string) => void;
   add: (targets?: string, initialTab?: "new" | "existing") => void;
 };
-export const repository = "https://github.com/brodyautomates/hook-lab";
-export const consoleRuns =
-  "https://console.apify.com/actors/xMc5Ga1oCONPmWJIa/runs";
-export const consoleKeys = "https://console.apify.com/settings/integrations";
+export const repository = "https://github.com/gregory-a11y/hook-lab";
+export const consoleRuns = "https://treg.to";
+export const consoleKeys = "https://treg.to";
 export const reelUrl = (id: string) =>
   "https://www.instagram.com/reel/" + encodeURIComponent(id) + "/";
-export const runUrl = (id: string) =>
-  "https://console.apify.com/actors/runs/" + encodeURIComponent(id);
+export const runUrl = (_id: string) => "https://treg.to";
 export const fmt = (n?: number | null) =>
   n == null ? "—" : n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 export const compact = (n: number | null) =>

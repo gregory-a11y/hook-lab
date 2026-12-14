@@ -108,7 +108,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(
                 400,
                 {
-                    "error": "Unexpected input format. Check the fields or the selected Apify run."
+                    "error": "Unexpected input format. Check the fields or the selected run."
                 },
             )
         except (OSError, sqlite3.Error):

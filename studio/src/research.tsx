@@ -442,7 +442,7 @@ export function Research({ ctx }: { ctx: Context }) {
                 Fill the transcript gaps
               </h3>
               <p className="small">
-                Review a separate Apify run for up to six missing transcripts.
+                Review a separate run for up to six missing transcripts.
                 This selection includes high, middle and low view counts.
               </p>
               <button

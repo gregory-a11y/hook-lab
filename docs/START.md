@@ -1,5 +1,7 @@
 # Your first reel comparison
 
+> **Fork note.** This fork reads Instagram through [treg](https://treg.to), not Apify. Sign in once with `treg login` (or set `TREG_TOKEN`, plus `TREG_ORG` for a personal token); Hook Lab picks that up. Where this page says Apify, read treg: runs are made and kept on this computer, and there is no Apify Console link to paste. See the README and `hooklab/treg.py`.
+
 **You need an Apify account and Python 3.9 or newer.** Choose a current Python release for a new install. The browser app runs on your computer. It does not require Node, pip, Docker, Claude or a FounderOS subscription.
 
 ## 1. Open the app

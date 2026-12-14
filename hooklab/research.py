@@ -1,4 +1,4 @@
-"""Pure, inspectable measurements over Apify observations.
+"""Pure, inspectable measurements over reel observations (fetched through treg).
 
 Every comparable post links back to its cohort. No invented day-seven values,
 caption substitutions for spoken hooks, or guesses at retention.
@@ -62,7 +62,7 @@ def normalize(item, at):
         return None
     captured = stamp(at)
     if not captured:
-        raise Problem("This Apify run has no valid completion timestamp.")
+        raise Problem("This run has no valid completion timestamp.")
     t = item.get("transcript")
     if isinstance(t, dict):
         t = t.get("text") or t.get("transcript") or t.get("segments")

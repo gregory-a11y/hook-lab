@@ -1,5 +1,7 @@
 # How Hook Lab measures reels
 
+> **Fork note.** This fork reads Instagram through [treg](https://treg.to), not Apify. Sign in once with `treg login` (or set `TREG_TOKEN`, plus `TREG_ORG` for a personal token); Hook Lab picks that up. Where this page says Apify, read treg: runs are made and kept on this computer, and there is no Apify Console link to paste. See the README and `hooklab/treg.py`.
+
 A post can have excellent distribution and an ordinary opening. Hook Lab calls the measured outcome **views**. A view count cannot establish what kept someone watching or whether a hook caused the result.
 
 ## From an Apify run to a reel

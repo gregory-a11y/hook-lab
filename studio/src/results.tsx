@@ -71,7 +71,7 @@ export function Voice({ ctx }: { ctx: Context }) {
               value={account}
               onChange={(e) => choose(e.target.value)}
             >
-              <option value="">Choose your own Apify creator</option>
+              <option value="">Choose your own creator</option>
               {counts(ctx.data).map((c) => (
                 <option key={c} value={c}>
                   @{c}
@@ -217,7 +217,7 @@ function Log({
       <form className="stack" onSubmit={submit}>
         <p>“{draft.line}”</p>
         <label>
-          Published reel from Apify
+          Published reel
           <ReelSelect
             placeholder="Choose your reel"
             posts={ctx.data.posts}
@@ -257,7 +257,7 @@ function Log({
         </label>
         <p className="small">
           These three optional fields are first-party measurements. Use your own
-          insights from the same day as the Apify reading. Leave unknowns empty.
+          insights from the same day as the Hook Lab reading. Leave unknowns empty.
         </p>
         <label>
           Test notes
@@ -335,7 +335,7 @@ export function Results({ ctx }: { ctx: Context }) {
               <h2>Bring the first line back after you publish.</h2>
               <p>
                 Review an opening in Write. Save the shoot brief, then connect a
-                published reel from an Apify run. Keep cut names consistent when
+                published reel from a run. Keep cut names consistent when
                 adding later readings.
               </p>
             </div>
@@ -380,7 +380,7 @@ export function Results({ ctx }: { ctx: Context }) {
                       </button>
                     </div>
                     <small>
-                      Apify · {day(o.captured)} · {o.window} · {fmt(o.views)}{" "}
+                      Read {day(o.captured)} · {o.window} · {fmt(o.views)}{" "}
                       views
                     </small>
                     <p>
@@ -468,7 +468,7 @@ export function Results({ ctx }: { ctx: Context }) {
           <div className="panel pad stack compact">
             <h3>Missing a published reel?</h3>
             <p className="small">
-              Add its direct link through Apify. Refresh the same link later to
+              Add its direct link in a new run. Refresh the same link later to
               keep a second reading without overwriting the first.
             </p>
             <button onClick={() => ctx.add()}>Bring in reels</button>

@@ -1,5 +1,7 @@
 # Terminal reference
 
+> **Fork note.** This fork reads Instagram through [treg](https://treg.to), not Apify. Sign in once with `treg login` (or set `TREG_TOKEN`, plus `TREG_ORG` for a personal token); Hook Lab picks that up. Where this page says Apify, read treg: runs are made and kept on this computer, and there is no Apify Console link to paste. See the README and `hooklab/treg.py`.
+
 Use the local app by running `python3 hooklab.py`. On Windows replace `python3` with `py -3`. For the single-file release replace `hooklab.py` with `hooklab.pyz`. No pip install is needed.
 
 Account commands verify Apify. Set `APIFY_TOKEN` through a [hidden prompt](CLAUDE.md) or enter it when asked. The terminal prompt is separate from the running browser session. Never include a token on the command line or in a Git commit.

@@ -253,13 +253,13 @@ export function Writer({
             </button>
           </div>
           <label>
-            Apify reference
+            Reference reel
             <ReelSelect
               posts={data.posts}
               onChange={(s) => update("reference", s)}
               value={b.reference}
               placeholder="Find a relevant opening"
-              label="Apify reference"
+              label="Reference reel"
             />
           </label>
           {match && (
@@ -567,7 +567,7 @@ export function Writer({
             retention by opening type, up to five source openings and eight
             voice examples directly to Anthropic. Hook Lab may make up to three
             paid model calls, including two revision passes. This cost is
-            separate from Apify.
+            separate from treg.
           </p>
           <div className="bar">
             <button onClick={() => ask(false)}>Cancel</button>

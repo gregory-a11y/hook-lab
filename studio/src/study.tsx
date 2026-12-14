@@ -202,7 +202,7 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
           <p className="small">
             {file
               ? "File stays in this tab. Reattach after leaving."
-              : "Optional. Select your own copy of this Apify reel for frame analysis."}
+              : "Optional. Select your own copy of this reel for frame analysis."}
           </p>
         </div>
         <div className="stack">
@@ -242,7 +242,7 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
                 ))}
               </div>
               <p className="small">
-                Apify returned plain text. The timestamps follow word count, and
+                The transcript is plain text. The timestamps follow word count, and
                 the labels come from wording cues. Check both against the
                 original.
               </p>
@@ -314,7 +314,7 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
               </p>
               {p.duration && Math.abs(analysis.duration - p.duration) > 2 && (
                 <Alert>
-                  Length differs from the Apify record by over two seconds.
+                  Length differs from the reel record by over two seconds.
                   Check that this is the right cut.
                 </Alert>
               )}
@@ -501,7 +501,7 @@ export function Study({ ctx }: { ctx: Context }) {
             )}
             <details>
               <summary>
-                {p.series.length} Apify{" "}
+                {p.series.length}{" "}
                 {p.series.length === 1 ? "reading" : "readings"}
               </summary>
               {p.series.map((r) => (
