@@ -41,7 +41,7 @@ def db_path(account):
 class Store:
     def __init__(self, account, directory=None):
         if not account:
-            raise Problem("Connect to Apify.", 401)
+            raise Problem("Connect to treg.", 401)
         path = db_path(account)
         if directory is not None:
             path = Path(directory) / path.name
@@ -118,14 +118,14 @@ class Store:
             self._posts = analyze(items)
         if not self._posts and required:
             raise Problem(
-                "Start or open an Apify Reel Scraper run with at least one reel first."
+                "Start or open a run with at least one reel first."
             )
         return self._posts
 
     def post(self, code):
         p = next((p for p in self.posts(True) if p["id"] == code), None)
         if not p:
-            raise Problem("Choose a reel from this Apify workspace.")
+            raise Problem("Choose a reel from this workspace.")
         return p
 
     def get_pref(self, name, default):

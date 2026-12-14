@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from hooklab import lint
 from hooklab.apify import ACTOR_ID, FALLBACK, Apify, Problem, estimate, plan
+from hooklab.treg import FALLBACK as TREG_RATES, Treg
 from hooklab.research import analyze, beats, normalize, opening, patterns, window
 from hooklab.service import Workspace
 from hooklab.store import Store
@@ -267,12 +268,12 @@ class WorkspaceTest(unittest.TestCase):
             proxy.account = "account"
             return "test"
 
-        p = patch.object(Apify, "verify", fake)
+        p = patch.object(Treg, "verify", fake)
         p.start()
         self.addCleanup(p.stop)
         self.w.connect("unit-test")
         self.api = self.w.client
-        self.api.pricing = lambda: (FALLBACK, False)
+        self.api.pricing = lambda: (TREG_RATES, False)
 
     def call(self, name, **data):
         return self.w.dispatch(name, data, self.w.nonce)

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import urllib.request
 
 from .apify import NoRedirect, Problem
@@ -23,10 +26,21 @@ angle, line, why, and frame. Give a concise editing note about the visible featu
 or label it an untested angle. Frame is a concrete opening shot. If a source structure is present, adapt one beat sequence to the new idea. Use creator history only as descriptive context. Never promise virality."""
 
 
-def configured():
+def api_configured():
     return bool(
         os.environ.get("ANTHROPIC_API_KEY") and os.environ.get("ANTHROPIC_MODEL")
     )
+
+
+def claude_code():
+    """The local Claude Code CLI, which runs on the user's own Claude plan."""
+    if os.environ.get("HOOKLAB_CLAUDE_CODE", "").lower() in ("0", "off", "no"):
+        return None
+    return shutil.which("claude")
+
+
+def configured():
+    return api_configured() or bool(claude_code())
 
 
 def evidence(posts, brief, voice):
@@ -43,7 +57,82 @@ def evidence(posts, brief, voice):
     }
 
 
+def _drafts(content):
+    result = json.loads(content[content.index("{") : content.rindex("}") + 1])["drafts"]
+    if (
+        not isinstance(result, list)
+        or len(result) != 3
+        or not all(isinstance(x, dict) and text(x.get("line")) for x in result)
+    ):
+        raise ValueError
+    return [
+        {
+            k: text(d.get(k), limit)
+            for k, limit in [
+                ("angle", 50),
+                ("line", 320),
+                ("why", 450),
+                ("frame", 270),
+            ]
+        }
+        for d in result
+    ]
+
+
+def _request_cli(input_data):
+    """One text-only Claude Code turn: no tools, no MCP, no files, no saved session."""
+    command = [
+        claude_code(),
+        "-p",
+        "--system-prompt",
+        POLICY,
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--no-session-persistence",
+        "--model",
+        os.environ.get("HOOKLAB_CLAUDE_MODEL", "sonnet"),
+        "--output-format",
+        "json",
+    ]
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    try:
+        with tempfile.TemporaryDirectory() as empty:
+            done = subprocess.run(
+                command,
+                input=json.dumps(input_data),
+                capture_output=True,
+                text=True,
+                timeout=240,
+                cwd=empty,
+                env=env,
+            )
+        outer = json.loads(done.stdout[done.stdout.index("{") :])
+    except subprocess.TimeoutExpired:
+        raise Problem("Claude Code took too long. Try again.", 504) from None
+    except (OSError, ValueError):
+        raise Problem(
+            "Claude Code did not answer. Check that `claude` works in a terminal.", 502
+        ) from None
+    if outer.get("is_error"):
+        if "auth" in str(outer.get("result", "")).lower():
+            raise Problem(
+                "Claude Code is not signed in. Run `claude auth login` in a terminal, then try again.",
+                502,
+            )
+        raise Problem("Claude Code returned an error. Try again shortly.", 502)
+    try:
+        return _drafts(str(outer.get("result", "")))
+    except (ValueError, IndexError, KeyError, TypeError, AttributeError):
+        raise Problem(
+            "Claude did not return usable drafts. Try again, or write manually.", 502
+        ) from None
+
+
 def _request(input_data):
+    if not api_configured():
+        return _request_cli(input_data)
     payload = {
         "model": os.environ["ANTHROPIC_MODEL"],
         "max_tokens": 1350,
@@ -65,27 +154,7 @@ def _request(input_data):
         content = "".join(
             block.get("text", "") for block in raw["content"] if block["type"] == "text"
         )
-        result = json.loads(content[content.index("{") : content.rindex("}") + 1])[
-            "drafts"
-        ]
-        if (
-            not isinstance(result, list)
-            or len(result) != 3
-            or not all(isinstance(x, dict) and text(x.get("line")) for x in result)
-        ):
-            raise ValueError
-        return [
-            {
-                k: text(d.get(k), limit)
-                for k, limit in [
-                    ("angle", 50),
-                    ("line", 320),
-                    ("why", 450),
-                    ("frame", 270),
-                ]
-            }
-            for d in result
-        ]
+        return _drafts(content)
     except (OSError, ValueError, IndexError, KeyError, TypeError, AttributeError):
         raise Problem(
             "Claude did not return usable drafts. Check your model, key and account. You can still write manually.",
@@ -96,7 +165,7 @@ def _request(input_data):
 def generate(db, brief):
     if not configured():
         raise Problem(
-            "Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL to use this optional feature."
+            "Install Claude Code, or set ANTHROPIC_API_KEY and ANTHROPIC_MODEL, to use this optional feature."
         )
     posts = db.posts(True)
     voice = db.get_pref("voice", {})

@@ -142,7 +142,7 @@ function Home({ session, logout }: { session: Session; logout: () => void }) {
         />
       )}
       {user && (
-        <Dialog title="Apify account" close={() => menu(false)}>
+        <Dialog title="treg account" close={() => menu(false)}>
           <div className="stack">
             <p className="inline">
               <span className="signal" />
@@ -151,7 +151,7 @@ function Home({ session, logout }: { session: Session; logout: () => void }) {
             <p>
               Research and saved briefs stay on this computer in your account’s
               local database. Disconnecting clears the session and unsaved
-              edits. It does not delete data or stop Apify runs.
+              edits. It does not delete data.
             </p>
             <button
               onClick={() => {
@@ -193,7 +193,7 @@ function App() {
     init();
     const out = () => {
       set(null);
-      fail("Reconnect Apify to continue.");
+      fail("Reconnect treg to continue.");
       init();
     };
     window.addEventListener("signedout", out);

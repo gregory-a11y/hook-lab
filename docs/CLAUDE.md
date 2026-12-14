@@ -1,5 +1,7 @@
 # Use Claude with Hook Lab
 
+> **Fork note.** This fork reads Instagram through [treg](https://treg.to), not Apify. Sign in once with `treg login` (or set `TREG_TOKEN`, plus `TREG_ORG` for a personal token); Hook Lab picks that up. Where this page says Apify, read treg: runs are made and kept on this computer, and there is no Apify Console link to paste. See the README and `hooklab/treg.py`.
+
 **Apify is required on every path.** Start by loading your own Instagram Reel Scraper run. You can complete the whole editorial review using just Hook Lab and Apify.
 
 ## Choose a writing path

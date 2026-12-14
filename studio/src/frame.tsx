@@ -230,7 +230,7 @@ export function Frame({
           </span>
           <span className="trunc">
             {session.account}
-            <small>Apify connected</small>
+            <small>treg connected</small>
           </span>
           <ChevronDown size={14} />
         </button>
@@ -262,11 +262,11 @@ export function Frame({
             )}
             <button
               className="os-user"
-              aria-label="Apify account"
+              aria-label="treg account"
               onClick={account}
             >
               <i className="spark" />
-              Apify <ChevronDown size={14} />
+              treg <ChevronDown size={14} />
             </button>
           </div>
         </header>
@@ -331,7 +331,7 @@ export function Frame({
                   <i className="spark" />{" "}
                   {active.length
                     ? active.length + " pending"
-                    : "Apify · Run history"}
+                    : "treg · Run history"}
                 </button>
                 <button
                   className="pill-plus"
@@ -357,7 +357,7 @@ export function Frame({
           )}
           {active.length > 0 && !inLab && (
             <button className="activity" onClick={() => add("", "existing")}>
-              {active.length} Apify runs to check <ArrowUpRight size={15} />
+              {active.length} runs to check <ArrowUpRight size={15} />
             </button>
           )}
           {has && (
@@ -397,7 +397,7 @@ export function Frame({
       {modal === "refresh" && (
         <Dialog title="Run now" close={close}>
           <p>
-            Review your sources and spending cap before starting a new Apify
+            Review your sources and spending cap before starting a new
             run. Opening an existing run only reads the results.
           </p>
           <button
@@ -448,7 +448,7 @@ export function Frame({
             }}
           >
             <History size={16} />
-            Open an Apify run
+            Open a past run
           </button>
           <button onClick={owners}>
             <Users size={16} />

@@ -5,13 +5,13 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
-import os
 import sys
 import time
 from pathlib import Path
 
 from . import VERSION
-from .apify import TERMINAL, Problem
+from .apify import Problem
+from .treg import TERMINAL, local_token
 from .server import serve
 from .service import Workspace
 from .store import db_path
@@ -31,20 +31,20 @@ def args_for_cli(argv=None):
         "--port",
         type=int,
         default=0,
-        help="Use a specific loopback port (default picks a free one).",
+        help="Use a specific loopback port (default 8765, or a free one if taken).",
     )
     sub = p.add_subparsers(dest="command")
     sub.add_parser(
         "doctor", help="Check Python and the application bundle, without any requests."
     )
-    sub.add_parser("account", help="Verify your Apify connection.")
-    sub.add_parser("runs", help="List recent Reel Scraper runs.")
+    sub.add_parser("account", help="Verify your treg connection.")
+    sub.add_parser("runs", help="List recent runs on this computer.")
     sub.add_parser(
         "profile", help="Show creator baselines, outliers and the personal playbook."
     )
     sub.add_parser("report", help="Return workspace evidence as JSON.")
     sub.add_parser(
-        "sync", help="Open an existing Apify run by ID or Console link."
+        "sync", help="Open an existing run by ID."
     ).add_argument("run")
     sub.add_parser("study", help="Get a line-by-line reel breakdown.").add_argument(
         "post"
@@ -69,15 +69,15 @@ def args_for_cli(argv=None):
 
 def main(argv=None):
     a = args_for_cli(argv)
-    token = os.getenv("APIFY_TOKEN", "").strip()
-    w = Workspace(token)
+    token, org = local_token()
+    w = Workspace(token, org=org)
     if a.command == "doctor":
         from importlib.resources import files
 
         print("Python", sys.version.split()[0])
         ok = files("hooklab").joinpath("app.html").is_file()
         print("App bundle", "ready" if ok else "missing")
-        print("APIFY_TOKEN", "available" if token else "enter your token in the app")
+        print("treg token", "available" if token else "run `treg login` or set TREG_TOKEN")
         return int(not ok)
     if not a.command:
         if a.port < 0 or a.port > 65535:
@@ -86,10 +86,8 @@ def main(argv=None):
         return 0
     if not token:
         if not sys.stdin.isatty():
-            raise Problem(
-                "Set APIFY_TOKEN in your local environment for non-interactive use."
-            )
-        token = getpass.getpass("Apify token (hidden): ")
+            raise Problem("Run `treg login` or set TREG_TOKEN for non-interactive use.")
+        token = getpass.getpass("treg token (hidden): ")
     state = w.connect(token)
 
     def call(path, **data):
@@ -129,12 +127,11 @@ def main(argv=None):
             print(f"  {label}  ${amount:.4f}", file=sys.stderr)
         if not q["live"]:
             print(
-                "Using bundled reference rates. Verify pricing in Apify.",
+                "Using bundled reference rates. Check prices with `treg catalog get`.",
                 file=sys.stderr,
             )
         print(
-            f"Estimate ${q['estimate']:.3f} at one started minute per reel. "
-            f"Longer audio costs more. Run cap ${q['cap']}.",
+            f"Estimate ${q['estimate']:.4f} from treg catalog prices. Run cap ${q['cap']}.",
             file=sys.stderr,
         )
         if q["estimate"] > float(q["cap"]):
@@ -143,21 +140,21 @@ def main(argv=None):
             )
         if (
             not sys.stdin.isatty()
-            or input("Type RUN to authorize one Apify run: ").strip() != "RUN"
+            or input("Type RUN to authorize one treg run: ").strip() != "RUN"
         ):
             print("Cancelled.", file=sys.stderr)
             return 1
         run = call("start", quote=q["quote"], confirmed=True)["id"]
         print(
-            f"Run {run}. If interrupted, use sync {run}. Closing Hook Lab does not stop billing.",
+            f"Run {run}. Hook Lab must stay open until the run finishes.",
             file=sys.stderr,
         )
-        end = time.monotonic() + 300
+        end = time.monotonic() + 900
         while True:
             result = call("sync", run=run)
             if result["state"] in TERMINAL or time.monotonic() >= end:
                 break
-            time.sleep(6)
+            time.sleep(3)
     print(json.dumps(result, indent=2))
     if a.command in ("scrape", "sync") and result["state"] != "SUCCEEDED":
         return 2

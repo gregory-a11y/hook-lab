@@ -17,7 +17,6 @@ import {
   errorMessage,
   money,
   repository,
-  runUrl,
   type Session,
   type Run,
   type RemoteRun,
@@ -93,17 +92,17 @@ export function SignIn({
             <span className="step">2</span>Choose reels
           </div>
           <div>
-            <h2>Connect Apify</h2>
+            <h2>Connect treg</h2>
             <p>
-              Use an existing Reel Scraper run or start a new one. Connecting
-              never starts a paid run.
+              Hook Lab reads Instagram reels through treg, billed to your team’s
+              balance. Connecting never starts a paid run.
             </p>
           </div>
           {useEnv ? (
             <div className="bar">
               <span className="inline">
                 <Check className="green" size={18} />
-                Local token found
+                treg sign-in found on this computer
               </span>
               <button
                 type="button"
@@ -116,7 +115,7 @@ export function SignIn({
           ) : (
             <>
               <label>
-                Apify API token
+                treg token
                 <input
                   ref={input}
                   name="apikey"
@@ -128,24 +127,24 @@ export function SignIn({
                 />
               </label>
               <Ext className="inline green" href={consoleKeys}>
-                Get your token from Apify Console
+                Or run treg login in a terminal
               </Ext>
             </>
           )}
           {error && <Alert>{error}</Alert>}
           <button className="primary large" disabled={pending}>
             {pending ? (
-              <Busy>Verifying with Apify</Busy>
+              <Busy>Verifying with treg</Busy>
             ) : (
               <>
-                Connect Apify <ArrowRight size={18} />
+                Connect treg <ArrowRight size={18} />
               </>
             )}
           </button>
           <div className="row top small muted">
             <LockKeyhole size={17} />{" "}
             <span>
-              Your token stays in this local session and is sent only to Apify.
+              Your token stays in this local session and is sent only to treg.
               No FounderOS account is needed.
             </span>
           </div>
@@ -153,9 +152,7 @@ export function SignIn({
       </main>
       <footer className="bar">
         <span>FOUNDEROS &nbsp; / &nbsp; HOOK LAB &nbsp; V{state.version}</span>
-        <Ext href="https://apify.com/apify/instagram-reel-scraper">
-          Apify Instagram Reel Scraper
-        </Ext>
+        <Ext href="https://treg.to">Instagram data through treg</Ext>
       </footer>
     </div>
   );
@@ -181,7 +178,6 @@ export function ImportPanel({
   );
   const [targets, setTargets] = useState(initial),
     [limit, setLimit] = useState("6"),
-    [shares, setShares] = useState(false),
     [transcripts, setTranscripts] = useState(true),
     [cap, setCap] = useState("1.00");
   const [manual, setManual] = useState(""),
@@ -224,7 +220,7 @@ export function ImportPanel({
           await reload();
           if (r.stored)
             notify(
-              `Loaded ${r.stored} ${r.stored === 1 ? "reel" : "reels"} from Apify`,
+              `Loaded ${r.stored} ${r.stored === 1 ? "reel" : "reels"} through treg`,
             );
         }
       } catch (e) {
@@ -239,7 +235,7 @@ export function ImportPanel({
   }, [tracking, retry]);
   function track(id: string) {
     if (!id.trim()) {
-      setError("Enter an Apify run ID or Console link.");
+      setError("Enter a run ID.");
       return;
     }
     setTracking(id.trim());
@@ -264,7 +260,6 @@ export function ImportPanel({
           targets,
           limit,
           transcripts,
-          shares,
           cap,
         }),
       );
@@ -300,7 +295,7 @@ export function ImportPanel({
     <Dialog
       title={
         mode === "tracking"
-          ? "Apify run"
+          ? "treg run"
           : quote
             ? "Confirm this run"
             : "Bring in reels"
@@ -380,21 +375,7 @@ export function ImportPanel({
               <span>
                 Speech transcripts{" "}
                 <small>
-                  Recommended for spoken hooks. Charged per started minute of
-                  audio.
-                </small>
-              </span>
-            </label>
-            <label className="tick">
-              <input
-                type="checkbox"
-                checked={shares}
-                onChange={(e) => setShares(e.target.checked)}
-              />
-              <span>
-                Share counts{" "}
-                <small>
-                  Optional paid Apify plan add-on. Save counts are unavailable.
+                  Recommended for spoken hooks. About $0.002 per reel.
                 </small>
               </span>
             </label>
@@ -455,24 +436,20 @@ export function ImportPanel({
           </dl>
           <p className="small">
             {quote.live
-              ? "Using the listed Apify free-tier rates."
-              : "Using bundled reference rates. Verify current pricing on Apify."}{" "}
+              ? "Using live treg catalog prices."
+              : "Using bundled reference prices. Check them in the treg catalog."}{" "}
             {quote.settings.includeTranscript
-              ? "Assumes one started minute per reel. Longer clips cost more."
+              ? "One transcript call per reel."
               : "Speech transcripts off."}{" "}
-            {quote.settings.includeSharesCount
-              ? "Includes the paid shares add-on."
-              : ""}{" "}
-            Your actual plan, results and audio length determine cost.
+            The run stops before a call would pass your cap. Real charges
+            are recorded per call.
           </p>
           {quote.estimate > Number(quote.cap) && (
             <Alert>
               The estimate exceeds your cap. This run may stop early.
             </Alert>
           )}
-          <Ext href="https://apify.com/apify/instagram-reel-scraper/pricing">
-            Check actor pricing
-          </Ext>
+          <Ext href="https://treg.to">Check your treg balance</Ext>
           <div className="bar">
             <button onClick={() => setQuote(null)} disabled={!!busy}>
               Adjust
@@ -481,7 +458,7 @@ export function ImportPanel({
               {busy ? (
                 <Busy>Starting</Busy>
               ) : (
-                <>Start Apify run · ${quote.cap} cap</>
+                <>Start run · ${quote.cap} cap</>
               )}
             </button>
           </div>
@@ -490,8 +467,8 @@ export function ImportPanel({
       {mode === "existing" && (
         <div className="stack">
           <p>
-            Open a run you own from Apify’s Instagram Reel Scraper. This reads
-            up to 1,000 results and never starts a new scrape.
+            Open a run made on this computer. This reads its saved results
+            and never starts a new scrape.
           </p>
           <form
             onSubmit={(e) => {
@@ -502,10 +479,10 @@ export function ImportPanel({
           >
             <input
               required
-              aria-label="Run ID or Apify Console link"
+              aria-label="Run ID"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Run ID or Console link"
+              placeholder="Run ID"
               value={manual}
               onChange={(e) => setManual(e.target.value)}
             />
@@ -513,13 +490,13 @@ export function ImportPanel({
           </form>
           <div className="bar">
             <small>Recent runs</small>
-            <Ext href={consoleRuns}>Find run ID</Ext>
+            
           </div>
           <div className="runs">
             {!remote && !existing.length ? (
               <Busy>Loading runs</Busy>
             ) : !existing.length ? (
-              <p>No runs listed. Paste a run link or choose New run.</p>
+              <p>No runs yet. Choose New run.</p>
             ) : (
               existing.map((r) => (
                 <button
@@ -547,8 +524,8 @@ export function ImportPanel({
             <>
               <Busy>Reading run status</Busy>
               <p>
-                Apify runs on its own servers. Closing this window won’t cancel
-                the run. Reopen it later in Existing run.
+                The run works inside Hook Lab. Keep the terminal open until it
+                finishes; you can close this window and reopen it in Existing run.
               </p>
             </>
           )}
@@ -563,7 +540,7 @@ export function ImportPanel({
                   </h2>
                   <p>
                     {result.received} {result.received === 1 ? "row" : "rows"}{" "}
-                    read · {money(result.cost)} reported run cost
+                    read · {money(result.cost)} charged by treg
                   </p>
                 </div>
                 {result.received === 1000 && (
@@ -579,8 +556,8 @@ export function ImportPanel({
               <>
                 <Alert>
                   {result.state === "SUCCEEDED"
-                    ? "No usable reels in this dataset. Check for private profiles or a low cap."
-                    : "Apify run ended with status " + result.state + "."}
+                    ? "No usable reels in this run. Check for private profiles or a low cap."
+                    : "The run ended with status " + result.state + "."}
                 </Alert>
                 <button onClick={() => change("new")}>Review settings</button>
               </>
@@ -598,11 +575,7 @@ export function ImportPanel({
               </button>
             </div>
           )}
-          {result ? (
-            <Ext href={runUrl(result.id)}>View run in Apify</Ext>
-          ) : (
-            <Ext href={consoleRuns}>View runs in Apify</Ext>
-          )}
+          <Ext href={consoleRuns}>View spending in treg</Ext>
         </div>
       )}
     </Dialog>
@@ -620,7 +593,7 @@ export function Empty({
       <div className="stack">
         <div className="eyebrow green">
           <Check size={15} />
-          Apify connected
+          treg connected
         </div>
         <h1>
           Pick a creator

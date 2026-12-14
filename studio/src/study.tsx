@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import {
   call,
+  loadVideo,
   ratio,
   errorMessage,
   compact,
@@ -54,6 +55,8 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
     [playing, play] = useState(false),
     [error, setError] = useState("");
   const [loaded, setLoaded] = useState(0);
+  const [fetching, setFetching] = useState(false),
+    [source, setSource] = useState<"" | "treg" | "file">("");
   const length =
     loaded || p.duration || Math.max(5, p.transcript.split(/\s+/).length / 3);
   const active = Math.max(
@@ -123,8 +126,28 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
     setProgress(0);
     setError("");
     setLoaded(0);
+    setSource("file");
     setFile(URL.createObjectURL(f));
     e.target.value = "";
+  }
+  async function fetchVideo() {
+    if (fetching) return;
+    setFetching(true);
+    setError("");
+    try {
+      const { url } = await loadVideo(p.id);
+      play(false);
+      tick(0);
+      setAnalysis(null);
+      setProgress(0);
+      setLoaded(0);
+      setSource("treg");
+      setFile(url);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setFetching(false);
+    }
   }
   return (
     <>
@@ -194,6 +217,23 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
               <span className="micro">{time(length)}</span>
             </div>
           )}
+          {!file && (
+            <button
+              className="fileBtn"
+              onClick={fetchVideo}
+              disabled={fetching}
+            >
+              {fetching ? (
+                <Busy>Loading video</Busy>
+              ) : (
+                <>
+                  <Download size={16} />
+                  Load video · about $0.002
+                </>
+              )}
+            </button>
+          )}
+          {!file && error && <Alert>{error}</Alert>}
           <label className="fileBtn">
             <FileVideo size={16} />
             {file ? "Replace footage" : "Match my video"}
@@ -201,8 +241,10 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
           </label>
           <p className="small">
             {file
-              ? "File stays in this tab. Reattach after leaving."
-              : "Optional. Select your own copy of this Apify reel for frame analysis."}
+              ? source === "treg"
+                ? "Loaded through treg. The video stays in this tab and is not saved."
+                : "File stays in this tab. Reattach after leaving."
+              : "Load the reel through treg, or select your own copy, for frame analysis."}
           </p>
         </div>
         <div className="stack">
@@ -242,7 +284,7 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
                 ))}
               </div>
               <p className="small">
-                Apify returned plain text. The timestamps follow word count, and
+                The transcript is plain text. The timestamps follow word count, and
                 the labels come from wording cues. Check both against the
                 original.
               </p>
@@ -314,7 +356,7 @@ function Player({ p, ctx }: { p: Breakdown; ctx: Context }) {
               </p>
               {p.duration && Math.abs(analysis.duration - p.duration) > 2 && (
                 <Alert>
-                  Length differs from the Apify record by over two seconds.
+                  Length differs from the reel record by over two seconds.
                   Check that this is the right cut.
                 </Alert>
               )}
@@ -501,7 +543,7 @@ export function Study({ ctx }: { ctx: Context }) {
             )}
             <details>
               <summary>
-                {p.series.length} Apify{" "}
+                {p.series.length}{" "}
                 {p.series.length === 1 ? "reading" : "readings"}
               </summary>
               {p.series.map((r) => (

@@ -8,15 +8,17 @@ import threading
 import time
 
 from . import VERSION, coach, playbook
-from .apify import Apify, Problem, estimate, estimate_items, plan, run_reference
+from .apify import Problem
+from .treg import Treg, estimate, estimate_items, plan, run_reference
 from .research import study
 from .store import Store
 from .writing import candidates, clean_brief, make_draft, review, sources, voice_profile
 
 
 class Workspace:
-    def __init__(self, token="", directory=None):
+    def __init__(self, token="", directory=None, org=""):
         self.env_token = token
+        self.env_org = org
         self.client = None
         self.username = ""
         self.directory = directory
@@ -35,8 +37,10 @@ class Workspace:
     def connect(self, token):
         self.disconnect()
         if not isinstance(token, str):
-            raise Problem("Connect with your Apify API token.")
-        client = Apify(token or self.env_token)
+            raise Problem("Connect with your treg token.")
+        client = Treg(
+            token or self.env_token, "" if token else self.env_org, self.directory
+        )
         self.username = client.verify()
         self.client = client
         self.verified = time.monotonic()
@@ -60,7 +64,7 @@ class Workspace:
             or not isinstance(nonce, str)
             or not hmac.compare_digest(nonce, self.nonce)
         ):
-            raise Problem("Reconnect your Apify account.", 401)
+            raise Problem("Reconnect your treg account.", 401)
         if fresh or time.monotonic() - self.verified > 120:
             try:
                 self.client.verify()
@@ -68,9 +72,21 @@ class Workspace:
             except Problem as e:
                 self.disconnect()
                 raise Problem(
-                    "Apify could not revalidate this session. Reconnect to continue.",
+                    "treg could not revalidate this session. Reconnect to continue.",
                     401,
                 ) from e
+
+    def video(self, data, nonce=""):
+        """One reel's MP4, fetched on request. Returns (bytes, cost in USD)."""
+        with self.lock:
+            if not isinstance(data, dict):
+                raise Problem("Use a JSON object.")
+            self.check(nonce)
+            client = self.client
+            with Store(client.account, self.directory) as db:
+                code = db.post(data.get("post"))["id"]
+        # The download runs outside the lock so the rest of the app stays responsive.
+        return client.video(code)
 
     def dispatch(self, path, data, nonce=""):
         with self.lock:
@@ -112,7 +128,7 @@ class Workspace:
         if action == "start":
             ident = data.get("quote")
             if not isinstance(ident, str) or data.get("confirmed") is not True:
-                raise Problem("Review the estimate and confirm this Apify run.")
+                raise Problem("Review the estimate and confirm this run.")
             match = self.pending.pop(ident, None)
             if not match or time.monotonic() > match[0]:
                 raise Problem(
@@ -123,7 +139,7 @@ class Workspace:
             return {"id": run}
         if action == "sync":
             return db.sync(api, run_reference(data.get("run")))
-        # Every feature below requires at least one record from an owned Apify run.
+        # Every feature below requires at least one record from a finished run.
         posts = db.posts(True)
         voice = db.get_pref("voice", {})
         if action == "study":
@@ -151,7 +167,7 @@ class Workspace:
             if not isinstance(handles, list) or any(
                 not isinstance(h, str) or h not in allowed for h in handles
             ):
-                raise Problem("Pick your profiles from the connected Apify workspace.")
+                raise Problem("Pick your profiles from this workspace.")
             return db.set_pref("owners", sorted(set(handles)))
         if action == "voice":
             return db.set_pref(

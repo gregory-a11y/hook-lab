@@ -16,7 +16,8 @@ from .service import Workspace
 
 class LocalHTTP(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    # Rebind right after a restart (TIME_WAIT); a second live listener is still refused.
+    allow_reuse_address = True
 
     def __init__(self, service: Workspace, port=0):
         self.service = service
@@ -50,6 +51,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(payload)))
             self.send_header("Cache-Control", "no-store")
+            if getattr(self, "cost", None):
+                self.send_header("X-Treg-Cost", self.cost)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("X-Frame-Options", "DENY")
@@ -91,6 +94,12 @@ class Handler(BaseHTTPRequestHandler):
             if size < 2 or size > 256000:
                 raise Problem("Request too large or empty.", 413)
             data = json.loads(self.rfile.read(size))
+            if self.path == "/api/video":
+                movie, cost = self.server.service.video(
+                    data, self.headers.get("X-Workspace", "")
+                )
+                self.cost = f"{cost:.6f}"
+                return self.send(200, movie, "video/mp4")
             value = self.server.service.dispatch(
                 self.path[5:], data, self.headers.get("X-Workspace", "")
             )
@@ -108,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send(
                 400,
                 {
-                    "error": "Unexpected input format. Check the fields or the selected Apify run."
+                    "error": "Unexpected input format. Check the fields or the selected run."
                 },
             )
         except (OSError, sqlite3.Error):
@@ -127,8 +136,21 @@ class Handler(BaseHTTPRequestHandler):
             )
 
 
+DEFAULT_PORT = 8765
+
+
+def open_server(service, port):
+    """A fixed address by default, so a tab left open works again after a restart."""
+    if port:
+        return LocalHTTP(service, port)
+    try:
+        return LocalHTTP(service, DEFAULT_PORT)
+    except OSError:
+        return LocalHTTP(service, 0)
+
+
 def serve(service, port=0, launch=True):
-    with LocalHTTP(service, port) as app:
+    with open_server(service, port) as app:
         print(
             f"\n  FounderOS   /   Hook Lab\n\n  Open {app.origin}/\n"
             "  Keep this window open. Press Ctrl+C to stop.\n",
