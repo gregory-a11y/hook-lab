@@ -135,8 +135,21 @@ class Handler(BaseHTTPRequestHandler):
             )
 
 
+DEFAULT_PORT = 8765
+
+
+def open_server(service, port):
+    """A fixed address by default, so a tab left open works again after a restart."""
+    if port:
+        return LocalHTTP(service, port)
+    try:
+        return LocalHTTP(service, DEFAULT_PORT)
+    except OSError:
+        return LocalHTTP(service, 0)
+
+
 def serve(service, port=0, launch=True):
-    with LocalHTTP(service, port) as app:
+    with open_server(service, port) as app:
         print(
             f"\n  FounderOS   /   Hook Lab\n\n  Open {app.origin}/\n"
             "  Keep this window open. Press Ctrl+C to stop.\n",

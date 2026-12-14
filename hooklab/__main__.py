@@ -31,7 +31,7 @@ def args_for_cli(argv=None):
         "--port",
         type=int,
         default=0,
-        help="Use a specific loopback port (default picks a free one).",
+        help="Use a specific loopback port (default 8765, or a free one if taken).",
     )
     sub = p.add_subparsers(dest="command")
     sub.add_parser(
