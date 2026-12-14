@@ -16,7 +16,8 @@ from .service import Workspace
 
 class LocalHTTP(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = False
+    # Rebind right after a restart (TIME_WAIT); a second live listener is still refused.
+    allow_reuse_address = True
 
     def __init__(self, service: Workspace, port=0):
         self.service = service

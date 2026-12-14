@@ -561,13 +561,14 @@ export function Writer({
         </div>
       </div>
       {confirm && (
-        <Dialog title="Use the Claude API?" close={() => ask(false)}>
+        <Dialog title="Draft with Claude?" close={() => ask(false)}>
           <p>
             Send this brief, the reference notes and structure, aggregate
             retention by opening type, up to five source openings and eight
-            voice examples directly to Anthropic. Hook Lab may make up to three
-            paid model calls, including two revision passes. This cost is
-            separate from treg.
+            voice examples to Claude through Claude Code on this computer, on
+            your Claude plan (or through the API if a key is set). Hook Lab may
+            make up to three model calls, including two revision passes. This
+            is separate from treg.
           </p>
           <div className="bar">
             <button onClick={() => ask(false)}>Cancel</button>

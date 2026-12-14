@@ -86,7 +86,7 @@ This invented example passed every wording check. The proof check stopped it bec
 
 **Voice** uses your own opening lines to measure typical length, identify recurring starts and apply your avoid list. **Ledger** (Results in the sidebar) connects a published cut to its saved draft. Record first-party retention, leads and saves separately. After three distinct posts of a given opening type have retention readings, your personal playbook shows the median. The **Playbook** tab also shows which spoken formats have enough examples to compare.
 
-**Use Claude if you want deeper rewrites.** In Claude Code, try `/study-reel` and `/write-hooks` from the full project directory. The app also supports an optional direct Claude API connection. [Configure Claude](docs/CLAUDE.md).
+**Use Claude if you want deeper rewrites.** In this fork, **Draft with Claude** runs through Claude Code on your computer (`claude`, signed in with `claude auth login`), so it uses your Claude plan and needs no API key. Set `HOOKLAB_CLAUDE_MODEL` to change the model (default `sonnet`), or `HOOKLAB_CLAUDE_CODE=off` to turn it off. An API key, if set, still takes priority. In Claude Code, try `/study-reel` and `/write-hooks` from the full project directory. The app also supports an optional direct Claude API connection. [Configure Claude](docs/CLAUDE.md).
 
 <p align="center"><img src="docs/assets/build.jpg" width="100%" alt="04. Inside the repo"></p>
 
